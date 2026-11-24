@@ -92,3 +92,34 @@ table.list th { color: var(--muted); font-weight: 600; }
 
 details summary { cursor: pointer; color: var(--accent); font-size: .9rem; margin-top: .5rem; }
 details table { margin-top: .75rem; }
+
+fieldset.versions {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: .5rem .9rem .7rem;
+  margin: 0 0 .85rem;
+}
+fieldset.versions legend { color: var(--muted); font-size: .85rem; padding: 0 .3rem; }
+label.check {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  margin-bottom: .25rem;
+  color: var(--ink);
+}
+label.check input { accent-color: var(--accent); }
+.mono { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: .88em; }
+
+.trace-result { margin-top: 1.25rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+.trace-result h3 { font-size: .98rem; margin: 1rem 0 .5rem; }
+.trace-status { padding: .55rem .8rem; border-radius: 6px; background: #eef1f5; color: var(--muted); }
+.trace-status.indexable { background: var(--accent-soft); color: var(--accent); }
+.trace-status.no_source, .trace-status.cycle { background: var(--error-soft); color: var(--error); }
+.trace-status.ambiguous { background: #fff5e5; color: #8a5100; }
+
+ol.terminals, ol.cycles, ol.chain { padding-left: 1.25rem; }
+ol.terminals > li, ol.cycles > li { margin-bottom: .75rem; }
+ol.chain { margin: .35rem 0 0; font-size: .9rem; }
+ol.chain li { margin-bottom: .15rem; }
+.terminal-name { color: var(--accent); }
+.indexable { font-weight: 600; color: var(--accent); }

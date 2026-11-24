@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>更名追查结果</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <h1>更名追查结果</h1>
+  <p class="sub"><a href="{{ url_for('main.index') }}">返回供数网页</a></p>
+</header>
+
+<main>
+  {% if message %}
+    <ul class="flash">
+      <li class="{{ message_category or 'info' }}">{{ message }}</li>
+    </ul>
+  {% endif %}
+
+  {% if trace %}
+    <section class="card">
+      <h2>追查：{{ trace.old_name }}</h2>
+      <p class="trace-status {{ trace.status }}">{{ trace.message }}</p>
+      <p class="muted">
+        所选版本（按发布先后）：{{ trace.publish_nos|join(' → ') }}；
+        撤档快照界线：{{ trace.cutoff }}。
+      </p>
+
+      {% if trace.terminals %}
+        <h3>末端名（{{ trace.terminals|length }}）</h3>
+        <ol class="terminals">
+        {% for terminal in trace.terminals %}
+          <li>
+            <strong class="terminal-name">{{ terminal.name }}</strong>
+            <ol class="chain">
+              {% for step in terminal.chain %}
+                <li>
+                  发布号 <span class="mono">{{ step.publish_no }}</span>、
+                  行号 <span class="mono">{{ step.line_no }}</span>：
+                  {{ step.old_name }} → {{ step.new_name }}
+                  <span class="muted">（依据组 {{ step.group_no }}：{{ step.evidence|join(';') }}）</span>
+                </li>
+              {% endfor %}
+            </ol>
+          </li>
+        {% endfor %}
+        </ol>
+      {% endif %}
+
+      {% if trace.cycles %}
+        <h3>循环（{{ trace.cycles|length }}）</h3>
+        <ol class="cycles">
+        {% for cycle in trace.cycles %}
+          <li>
+            回到 <strong class="terminal-name">{{ cycle.name }}</strong>
+            <ol class="chain">
+              {% for step in cycle.chain %}
+                <li>
+                  发布号 <span class="mono">{{ step.publish_no }}</span>、
+                  行号 <span class="mono">{{ step.line_no }}</span>：
+                  {{ step.old_name }} → {{ step.new_name }}
+                  <span class="muted">（依据组 {{ step.group_no }}：{{ step.evidence|join(';') }}）</span>
+                </li>
+              {% endfor %}
+            </ol>
+          </li>
+        {% endfor %}
+        </ol>
+      {% endif %}
+
+      {% if trace.indexable %}
+        <p class="indexable">可用于索引：{{ trace.index_name }}</p>
+      {% endif %}
+    </section>
+  {% endif %}
+</main>
+</body>
+</html>

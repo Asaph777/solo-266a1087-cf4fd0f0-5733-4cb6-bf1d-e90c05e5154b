@@ -64,6 +64,30 @@
   </section>
 
   <section class="card">
+    <h2>编目：更名追查</h2>
+    <form method="post" action="{{ url_for('main.catalog_trace') }}">
+      <fieldset class="versions">
+        <legend>按发布先后选择版本（可多选）</legend>
+        {% if publications %}
+          {% for p in publications|reverse %}
+            <label class="check">
+              <input type="checkbox" name="publish_no" value="{{ p['publish_no'] }}">
+              {{ p['publish_no'] }}
+              <span class="muted">（{{ p['created_at'] }}）</span>
+            </label>
+          {% endfor %}
+        {% else %}
+          <p class="muted">尚无发布。</p>
+        {% endif %}
+      </fieldset>
+      <label>旧名 <input type="text" name="old_name" required
+                         placeholder="例如 北平"></label>
+      <button type="submit">追查</button>
+      <p class="hint">按发布先后用今名接上更晚版本中的旧名。空名或名称未变的行跳过；起点无可用记录时提示无可用出处。每步取按登记顺序第一个完整依据组。追查期间的撤档不改变本次结果。</p>
+    </form>
+  </section>
+
+  <section class="card">
     <h2>读者：按发布号下载</h2>
     {% if publications %}
       <table class="list">

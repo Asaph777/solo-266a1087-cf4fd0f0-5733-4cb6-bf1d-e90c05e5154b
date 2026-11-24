@@ -18,7 +18,7 @@ from flask import (
     url_for,
 )
 
-from . import db, export
+from . import db, export, trace as rename_trace
 from .submission import ValidationError, parse_submission
 
 bp = Blueprint("main", __name__)
@@ -61,17 +61,35 @@ def _is_api_request() -> bool:
     return request.is_json
 
 
-def _page(status: int, message: str, category: str = "error"):
-    return (
-        render_template(
-            "index.html",
-            publications=db.list_publications(),
-            withdrawals=db.list_withdrawals(),
-            message=message,
-            message_category=category,
-        ),
-        status,
+def _render_index(
+    message: str | None = None,
+    message_category: str | None = None,
+):
+    return render_template(
+        "index.html",
+        publications=db.list_publications(),
+        withdrawals=db.list_withdrawals(),
+        message=message,
+        message_category=message_category,
     )
+
+
+def _render_trace(
+    message: str | None = None,
+    message_category: str | None = None,
+    *,
+    trace_outcome=None,
+):
+    return render_template(
+        "trace.html",
+        trace=trace_outcome,
+        message=message,
+        message_category=message_category,
+    )
+
+
+def _page(status: int, message: str, category: str = "error"):
+    return _render_index(message, category), status
 
 
 def _fail(message: str, status: int):
@@ -82,13 +100,7 @@ def _fail(message: str, status: int):
 
 @bp.get("/")
 def index():
-    return render_template(
-        "index.html",
-        publications=db.list_publications(),
-        withdrawals=db.list_withdrawals(),
-        message=None,
-        message_category=None,
-    )
+    return _render_index()
 
 
 @bp.post("/publish")
@@ -205,6 +217,52 @@ def download(publish_no: str):
     )
     response.headers["Content-Type"] = "text/csv; charset=utf-8"
     return response
+
+
+@bp.route("/trace", methods=["GET", "POST"])
+@bp.route("/catalog/trace", methods=["GET", "POST"])
+def catalog_trace():
+    """Trace one old name across the selected publications (更名追查)."""
+    wants_json = (
+        request.is_json
+        or request.args.get("format") == "json"
+        or request.form.get("format") == "json"
+        or request.accept_mimetypes.best == "application/json"
+    )
+    if request.method == "POST":
+        source = request.form if request.form else None
+        if source is None and request.is_json:
+            source = request.get_json(silent=True) or {}
+        if source is None:
+            source = request.args
+    else:
+        source = request.args
+
+    old_name, publish_nos = rename_trace.collect_request_input(source)
+
+    try:
+        outcome = rename_trace.trace(old_name, publish_nos)
+    except rename_trace.TraceInputError as exc:
+        if wants_json:
+            return {"ok": False, "error": str(exc)}, 400
+        # A minimal page: the trace result page never reads the catalogue, so
+        # an invalid request cannot turn into a table-wide scan either.
+        return _render_trace(str(exc), "error"), 400
+    except Exception:
+        current_app.logger.exception("追查旧名 %s 失败", old_name)
+        if wants_json:
+            return {"ok": False, "error": "追查失败，请稍后重试。"}, 500
+        return _page(500, "追查失败，请稍后重试。", "error")
+
+    if wants_json:
+        return outcome.as_dict(), 200
+    # The result page deliberately lists only the names this trace reached; it
+    # does not read the publication catalogue at all.
+    return _render_trace(
+        outcome.message,
+        "success" if outcome.indexable else "info",
+        trace_outcome=outcome,
+    )
 
 
 @bp.get("/healthz")

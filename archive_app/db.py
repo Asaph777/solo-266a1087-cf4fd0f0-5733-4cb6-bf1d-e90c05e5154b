@@ -35,6 +35,12 @@ CREATE TABLE IF NOT EXISTS entries (
 
 CREATE INDEX IF NOT EXISTS idx_entries_pub ON entries(publish_no, id);
 
+-- Rename tracing starts from a name and only follows the names it actually
+-- reaches.  This index keeps those lookups targeted: no publication is ever
+-- scanned row by row.
+CREATE INDEX IF NOT EXISTS idx_entries_old_name
+    ON entries(old_name, publish_no, id);
+
 CREATE TABLE IF NOT EXISTS evidence (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     entry_id      INTEGER NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
